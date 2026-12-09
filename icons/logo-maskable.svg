@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="0" fill="#111"/>
+<g transform="translate(51 51) scale(0.8)"><path d="M150 92 H316 L370 146 V420 H150 Z" fill="#fff"/><path d="M316 92 V146 H370 Z" fill="#cfcfcf"/>
+<text x="260" y="262" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="92" fill="#111">SPT</text>
+<path d="M188 296 H332" stroke="#111" stroke-width="12" stroke-linecap="round"/>
+<path d="M188 336 H332 M188 376 H290" stroke="#9a9a9a" stroke-width="12" stroke-linecap="round"/>
+</g></svg>
