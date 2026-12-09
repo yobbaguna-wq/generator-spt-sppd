@@ -1,5 +1,5 @@
 // Service worker: Generator SPT-SPPD tetap terbuka tanpa internet.
-const VERSI = 'spt-sppd-2026.12.09-1643';
+const VERSI = 'spt-sppd-2026.12.09-1809';
 const INTI = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'];

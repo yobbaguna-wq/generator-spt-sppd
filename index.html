@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator SPT, SPPD &amp; Kuitansi Perjalanan Dinas</title>
-<script>window.APP_VERSION='2026.12.09-1643';</script>
+<script>window.APP_VERSION='2026.12.09-1809';</script>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
@@ -675,65 +675,66 @@ function drawDoc(){const t=T();let h="",ps="size:210mm 297mm;margin:0";
 $("#bPrint").onclick=()=>{fitAll();window.print()};
 $("#bXls").onclick=()=>exportKwXlsx(T(),who);
 
-/* ---------- Kuitansi Opsi 2 → Excel ---------- */
-// Daftar tulisan (posisi mm dari tepi kiri-atas blanko, y = garis dasar/bawah tulisan) — sama dengan kwPage
-function kwItems(t,ps,rows){const p=PG(ps.pid),P=S.pejabat,tot=sumRows(rows),it=[];
-  const A=(x,y,w,text,fs,o={})=>{if(text!==""&&text!=null)it.push({x,y,w,text:String(text),fs,...o})};
-  let head=kwHead(t);if(head.length>2)head=[head[0],head.slice(1).join(" ")];
-  if(t.noBKU)A(168.5,20.6,25,t.noBKU,8.5);if(t.noProgram)A(168.5,27.9,25,t.noProgram,8.5);
-  A(64.5,DOT[0],129,terbilangRp(tot),11.5,{b:1,i:1});
-  A(64.5,DOT[1],129,head[0]||"",9.5);A(64.5,DOT[2],129,head[1]||"",9.5);
-  A(64.5,DOT[3],129,`sesuai SPPD : ${nomorSPPD(t,ps)}  Tgl. ${tgl(tglSPPDof(t,ps))}  Sbb:`,9.5);
-  const lines=rows.length+1;let ys,fs;
-  if(lines<=2){ys=DOT.slice(6-lines);fs=9.5}else{const sp=Math.min(7.7,12/(lines-1));ys=Array.from({length:lines},(_,i)=>DOT[5]-(lines-1-i)*sp);fs=Math.min(9.5,sp/(.353*1.25))}
-  const C=[66,106,113,126,132,151,160,182];
-  rows.forEach((r,i)=>{const q=!(r.qty===""||r.qty==null),y=ys[i];
-    A(C[0],y,C[1]-C[0],"-  "+r.jenis,fs);if(q){A(C[1],y,C[2]-C[1],r.qty,fs,{al:"right"});A(C[2]+1,y,C[3]-C[2]-1,r.sat+" x",fs)}
-    A(C[3],y,C[4]-C[3],"Rp",fs);A(C[4],y,C[5]-C[4],rp(r.harga),fs,{al:"right"});A(C[5]+2,y,C[6]-C[5]-2,"Rp",fs);A(C[6],y,C[7]-C[6],rp(jml(r)),fs,{al:"right"})});
-  const yt=ys[lines-1];A(C[5]+2,yt,C[6]-C[5]-2,"Rp",fs,{b:1,line:1});A(C[6],yt,C[7]-C[6],rp(tot),fs,{b:1,al:"right",line:1});
-  A(6,99.2,52,"Mengetahui & Setuju dibayar",8.3,{al:"center"});A(6,102.6,52,"Kuasa Pengguna Anggaran",8.3,{al:"center"});
-  A(6,122.6,52,nmUp(P.kpaNama),8.3,{al:"center",b:1,u:1});A(6,126,52,"NIP. "+P.kpaNip,8,{al:"center"});
-  A(63,110.8,58,"Tgl. Lunas dibayar,",8.3,{al:"center"});A(63,114.1,58,"Bendahara Pengeluaran Pembantu",8.3,{al:"center"});
-  A(63,122.6,58,nmUp(P.bendNama),8.3,{al:"center",b:1,u:1});A(63,126,58,"NIP. "+P.bendNip,8,{al:"center"});
-  if(t.tglKuitansi)A(146.5,118.8,46,tgl(t.tglKuitansi),10.5);
-  A(56,137.6,50,rp(tot),13,{al:"center",b:1});
-  A(133,144.4,54,nmUp(p.nama),9.5,{al:"center",b:1});A(127,148.6,66,nipLabel(p)+" "+p.nip,8.5,{al:"center"});
-  return it}
+/* ---------- Kuitansi Opsi 2 → Excel (meniru file Kuitansi_DL_2024.xls) ---------- */
+// A = format "Depan PNS" (orang pertama / beberapa biaya, maks 4 baris), B = format "410,000" (1 baris biaya)
+const KW_XLS={"A": {"cols": [8.7, 10.41, 4.85, 4.99, 3.99, 18.7, 3.28, 2.84, 4.56, 12.85, 3.85, 16.42, 10.71], "rows": [15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 33.75, 13.5, 12.75, 12.95, 18.0, 12.95, 12.95, 12.75, 15.0, 12.0, 3.75, 12.0, 12.0, 12.75, 12.0, 12.0, 12.75, 29.25, 12.0, 15.75, 15.75, 15.75], "merges": ["A25:C25", "F27:I27", "I29:L29", "C28:F28", "J23:M23", "A23:C23", "A22:C22", "L15:M15", "I30:L30", "F16:I16", "F25:I25", "A20:C20", "H17:I17", "A19:C19", "G15:H15", "F24:I24", "J24:M24", "A24:C24", "F26:I26", "H18:I18", "F23:I23", "F22:I22"], "cells": {"E12": {"v": "=PROPER(([1]!terbilang,C28))&\" Rupiah\"", "f": {"name": "Calibri", "size": 12.0, "bold": true, "italic": true, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "E13": {"v": "Dinas ke Surabaya selama 1 hari tanggal 23 November 2026", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "E14": {"v": "Dlm rangka verifikasi RKA – SKPD Tahun Anggaran 2027 di Ruang Rapat Bromo ", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "General"}, "E15": {"v": "sesuai SPPD : 000.1.2.3/", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "G15": {"v": 7705, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "I15": {"v": "/118.7.101/2026   Tgl. ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "L15": {"v": "DATE", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "[$-421]dd\\ mmmm\\ yyyy;@"}, "E16": {"v": "  sbb:", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "E17": {"v": "-", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "F17": {"v": "Uang Harian", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "G17": {"v": 1, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "H17": {"v": "hari x", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "J17": {"v": 300000, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "L17": {"v": "=G17*J17", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_(\"Rp\"* #,##0_);_(\"Rp\"* \\(#,##0\\);_(\"Rp\"* \\-_);_(@_)"}, "E18": {"v": "-", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "F18": {"v": "BBM", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "J18": {"v": 200000, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "L18": {"v": "=J18", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "A19": {"v": "Mengetahui & Setuju dibayar", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "E19": {"v": "-", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "F19": {"v": "E Tol", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "J19": {"v": 63000, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "L19": {"v": "=J19", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "center", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "A20": {"v": "Kuasa Pengguna Anggaran", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "E20": {"v": "-", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "L20": {"v": "=J20", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "center", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "F22": {"v": "Tgl. Lunas dibayar,", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "General"}, "L22": {"v": "=SUM(L17:L21)", "f": {"name": "Calibri", "size": 11.0, "bold": true, "italic": false, "underline": false}, "h": "general", "va": "center", "nf": "_(\"Rp\"* #,##0_);_(\"Rp\"* \\(#,##0\\);_(\"Rp\"* \\-_);_(@_)"}, "F23": {"v": "Bendahara Pengeluaran Pembantu", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "A24": {"v": "SATRIA DEVI KURNIAWAN, S.STP", "f": {"name": "Calibri", "size": 9.0, "bold": true, "italic": false, "underline": true}, "h": "center", "va": "bottom", "nf": "General"}, "J24": {"v": "DATE", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "center", "nf": "[$-421]dd\\ mmmm\\ yyyy;@"}, "A25": {"v": "NIP. 19900101 201010 1 001", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "J25": {"v": " ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "L25": {"v": "   ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "F26": {"v": "SISILIA DIAN SANTIKA DEWI, S.Sn. ", "f": {"name": "Calibri", "size": 10.0, "bold": true, "italic": false, "underline": true}, "h": "center", "va": "bottom", "nf": "General"}, "F27": {"v": "NIP. 19920831 202204 2 001", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "C28": {"v": "=L22", "f": {"name": "Calibri", "size": 12.0, "bold": true, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "[$-409]#,##0_);\\(#,##0\\)"}, "I29": {"v": "SISILIA DIAN SANTIKA DEWI, S.Sn. ", "f": {"name": "Calibri", "size": 12.0, "bold": true, "italic": false, "underline": true}, "h": "center", "va": "bottom", "nf": "General"}, "I30": {"v": "=VLOOKUP(I29,O:P,2,FALSE())", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "B31": {"v": " ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}}, "print": "A1:M31", "scale": 96}, "B": {"cols": [8.7, 10.41, 8.28, 2.99, 1.85, 18.14, 2.28, 4.7, 5.85, 12.99, 3.28, 15.7, 10.13], "rows": [15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 15.75, 29.25, 15.75, 10.5, 15.0, 18.75, 15.6, 15.6, 12.0, 12.0, 12.0, 15.75, 12.0, 12.0, 12.0, 12.0, 31.5, 20.45, 15.75, 15.75, 15.75, 15.75, 15.75], "merges": ["J22:M22", "J27:L27", "A18:C18", "A21:C21", "A23:C23", "A22:C22", "L15:M15", "C25:F28", "F19:I19", "D15:F15", "A20:C20", "H17:I17", "A19:C19", "G15:H15", "F24:I24", "F21:I21", "F20:I20", "J28:L28", "F23:I23", "F22:I22"], "cells": {"B10": {"v": " ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "J11": {"v": " ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "D12": {"v": "=PROPER(([1]!terbilang,C25))&\" Rupiah\"", "f": {"name": "Calibri", "size": 12.0, "bold": true, "italic": true, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "D13": {"v": "Dinas ke Surabaya selama 1 hari tanggal 23 November 2026", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "D14": {"v": "Dlm rangka verifikasi RKA – SKPD Tahun Anggaran 2027 di Ruang Rapat Bromo ", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "General"}, "D15": {"v": "sesuai SPPD : 000.1.2.3/", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "General"}, "G15": {"v": 7708, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "I15": {"v": "/118.7.101/2026   Tgl. ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "L15": {"v": "DATE", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "[$-421]dd\\ mmmm\\ yyyy;@"}, "D16": {"v": "Sbb:", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "E17": {"v": "-", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "F17": {"v": "Uang Harian ", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "G17": {"v": 1, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "H17": {"v": "hari  x", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "J17": {"v": 300000, "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "K17": {"v": "=", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "L17": {"v": "=G17*J17", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "_-\"Rp\"* #,##0_-;\"-Rp\"* #,##0_-;_-\"Rp\"* \\-_-;_-@_-"}, "A18": {"v": "Mengetahui & Setuju dibayar", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "J18": {"v": " ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "A19": {"v": "Kuasa Pengguna Anggaran", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "F19": {"v": "Tgl. Lunas dibayar,", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "left", "va": "bottom", "nf": "General"}, "F20": {"v": "Bendahara Pengeluaran Pembantu", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "A22": {"v": "SATRIA DEVI KURNIAWAN, S.STP", "f": {"name": "Calibri", "size": 9.0, "bold": true, "italic": false, "underline": true}, "h": "center", "va": "bottom", "nf": "General"}, "J22": {"v": "DATE", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "center", "nf": "[$-421]dd\\ mmmm\\ yyyy;@"}, "A23": {"v": "NIP. 19900101 201010 1 001", "f": {"name": "Calibri", "size": 10.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "F23": {"v": "SISILIA DIAN SANTIKA DEWI, S.Sn. ", "f": {"name": "Calibri", "size": 10.0, "bold": true, "italic": false, "underline": true}, "h": "center", "va": "bottom", "nf": "General"}, "F24": {"v": "NIP. 19920831 202204 2 001", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "bottom", "nf": "General"}, "C25": {"v": "=L17", "f": {"name": "Calibri", "size": 12.0, "bold": true, "italic": false, "underline": false}, "h": "center", "va": "center", "nf": "[$-409]#,##0_);\\(#,##0\\)"}, "J26": {"v": ",", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "L26": {"v": "   ", "f": {"name": "Calibri", "size": 12.0, "bold": false, "italic": false, "underline": false}, "h": "general", "va": "bottom", "nf": "General"}, "J27": {"v": "A. YOBBA WIGUNA, A.Md", "f": {"name": "Calibri", "size": 10.0, "bold": true, "italic": false, "underline": true}, "h": "center", "va": "bottom", "nf": "General"}, "J28": {"v": "=VLOOKUP(J27,$O:$P,2,FALSE())", "f": {"name": "Calibri", "size": 11.0, "bold": false, "italic": false, "underline": false}, "h": "center", "va": "center", "nf": "General"}}, "print": "A1:M29", "scale": 97}};
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function kwXlsHead(t){if(t.uraianOverride&&t.uraianOverride.trim()){const l=t.uraianOverride.trim().split("\n");return[l[0],l.slice(1).join(" ")]}
+  return[`Dinas ke ${t.kota||"……"} selama ${lamaHari(t)||"…"} hari tanggal ${rangeTgl(t.tglBerangkat,t.tglKembali)}`,`Dlm rangka ${t.kegiatan||"……"}`]}
+const xDate=iso=>{const p=pd(iso);return p?new Date(Date.UTC(p.y,p.m-1,p.d)):null};
+function fillKwSheet(ws,tplKey,t,ps,rows){const T0=KW_XLS[tplKey],s=S.settings,P=S.pejabat,p=PG(ps.pid),tot=sumRows(rows);
+  T0.cols.forEach((w,i)=>ws.getColumn(i+1).width=w);T0.rows.forEach((hh,i)=>ws.getRow(i+1).height=hh);
+  const cells=JSON.parse(JSON.stringify(T0.cells));
+  const st=(ref,base)=>JSON.parse(JSON.stringify(T0.cells[ref]||T0.cells[base]||{f:{name:"Calibri",size:11}}));
+  const put=(ref,v,styleFrom)=>{const sp=st(ref,styleFrom||ref);cells[ref]={...sp,v}};
+  const del=ref=>{delete cells[ref]};
+  const A=tplKey==="A";
+  const R=A?{tb:"E12",l1:"E13",l2:"E14",pre:"E15",kpa:24,bend:26,tgl:"J24",rp:"C28",tot:"L22",rcv:29,rcvC:"I"}
+           :{tb:"D12",l1:"D13",l2:"D14",pre:"D15",kpa:22,bend:23,tgl:"J22",rp:"C25",tot:null,rcv:27,rcvC:"J"};
+  const y=(pd(tglSPPDof(t,ps))||{}).y||"";const head=kwXlsHead(t);
+  put(R.tb,terbilangRp(tot));put(R.l1,head[0]);put(R.l2,head[1]||"");
+  put(R.pre,"sesuai SPPD : "+s.nomorPrefix+"/");{const n=noSPPDof(t,ps)||"";put("G15",/^\d+$/.test(n)?Number(n):n)}put("I15","/"+s.nomorSuffix+"/"+y+"   Tgl. ");
+  const dS=xDate(tglSPPDof(t,ps));if(dS)put("L15",dS);else del("L15");
+  // baris biaya
+  const maxRow=A?4:1;for(let r=17;r<17+(A?4:1);r++)["E","F","G","H","J","K","L"].forEach(c=>{if(cells[c+r]&&c!=="K")del(c+r)});
+  rows.slice(0,maxRow).forEach((it,i)=>{const r=17+i,q=!(it.qty===""||it.qty==null);
+    put("E"+r,"-","E17");put("F"+r,it.jenis,"F17");
+    if(q){put("G"+r,Number(it.qty)||it.qty,"G17");put("H"+r,(it.sat||"")+" x","H17")}
+    put("J"+r,Number(it.harga)||0,"J17");
+    put("L"+r,{formula:q?`G${r}*J${r}`:`J${r}`,result:jml(it)},A&&i>0?"L18":"L17")});
+  if(A){put("L22",{formula:"SUM(L17:L21)",result:tot});put(R.rp,{formula:"L22",result:tot})}
+  else put(R.rp,{formula:"L17",result:tot});
+  put("A"+R.kpa,nmUp(P.kpaNama));put("A"+(R.kpa+1),"NIP. "+P.kpaNip);
+  put("F"+R.bend,nmUp(P.bendNama));put("F"+(R.bend+1),"NIP. "+P.bendNip);
+  const dK=xDate(t.tglKuitansi);if(dK)put(R.tgl,dK,A?"J24":"J22");else del(R.tgl);
+  put(R.rcvC+R.rcv,nmUp(p.nama));put(R.rcvC+(R.rcv+1),nipLabel(p)+" "+p.nip);
+  // tulis
+  T0.merges.forEach(m=>{try{ws.mergeCells(m)}catch(e){}});
+  if(A)[19,20].forEach(r=>{try{ws.mergeCells("H"+r+":I"+r)}catch(e){}});
+  for(const ref in cells){const c=cells[ref],cell=ws.getCell(ref);cell.value=c.v;
+    cell.font={name:c.f.name||"Calibri",size:c.f.size||11,bold:c.f.bold,italic:c.f.italic,underline:c.f.underline};
+    cell.alignment={horizontal:c.h||undefined,vertical:c.va==="center"?"middle":(c.va||"bottom")};
+    if(c.nf&&c.nf!=="General")cell.numFmt=c.nf;}
+  // baris panjang (terbilang & uraian): disatukan sampai kolom M dan dikecilkan otomatis bila tidak muat
+  [R.tb,R.l1,R.l2].forEach(ref=>{const r=ref.replace(/\D/g,"");try{ws.mergeCells(ref+":M"+r)}catch(e){}
+    const c=ws.getCell(ref);c.alignment={horizontal:"left",vertical:"bottom",shrinkToFit:true}});
+  if(A)ws.getCell("L21").border={bottom:{style:"thin"}};
+  ws.pageSetup={paperSize:9,orientation:"portrait",scale:T0.scale||100,fitToPage:false,printArea:T0.print,
+    margins:{left:0,right:0,top:0,bottom:0,header:0.511811023622047,footer:0.511811023622047}};
+  return rows.length>maxRow}
 async function exportKwXlsx(t,who){
   const list=kwList(t,who);if(!list.length)return toast("Belum ada kuitansi.");
   if(!window.ExcelJS){toast("Menyiapkan Excel…");try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js")}catch(e){return toast("Gagal memuat pembuat Excel. Sambungkan internet sekali, lalu coba lagi.")}}
-  const s=S.settings,ox=Number(s.kwOffX)||0,oy=Number(s.kwOffY)||0;
-  const wb=new ExcelJS.Workbook();wb.creator="Generator SPT-SPPD";const used={};
+  const wb=new ExcelJS.Workbook();wb.creator="Generator SPT-SPPD";const used={},lebih=[];
   for(const k of list){const p=PG(k.ps.pid);
     let nm=((t.peserta.indexOf(k.ps)+1)+" "+p.nama.split(",")[0]).replace(/[\\/\?\*\[\]:]/g,"").slice(0,26)+(k.n>1?" K"+k.no:"");
     while(used[nm])nm+="_";used[nm]=1;
-    const ws=wb.addWorksheet(nm,{views:[{showGridLines:false}]});
-    const items=kwItems(t,k.ps,k.rows).map(x=>({...x,x:x.x+ox,y:x.y+oy})).sort((a,b)=>a.y-b.y);
-    // kolom
-    const snap=(arr)=>{arr=[...new Set(arr.map(v=>Math.round(v*10)/10))].sort((a,b)=>a-b);const o=[];for(const v of arr)if(!o.length||v-o[o.length-1]>.35)o.push(v);return o};
-    const xs=snap([0,...items.flatMap(i=>[i.x,i.x+i.w])]);const ci=v=>{let b=0;for(let j=0;j<xs.length;j++)if(Math.abs(xs[j]-v)<Math.abs(xs[b]-v))b=j;return b};
-    items.forEach(i=>{i.c0=ci(i.x);i.c1=Math.max(i.c0+1,ci(i.x+i.w))});
-    // tinggi tiap tulisan = ukuran huruf; hindari tumpang tindih di kolom yang sama
-    const done=[];items.forEach(i=>{let top=i.y-i.fs*.3528*1.32;for(const d of done)if(d.c0<i.c1&&i.c0<d.c1&&d.y>top&&d.y<=i.y)top=d.y;i.top=top;done.push(i)});
-    const ys=snap([0,...items.flatMap(i=>[i.top,i.y])]);const ri=v=>{let b=0;for(let j=0;j<ys.length;j++)if(Math.abs(ys[j]-v)<Math.abs(ys[b]-v))b=j;return b};
-    for(let j=1;j<xs.length;j++){const px=(xs[j]-xs[j-1])*96/25.4;ws.getColumn(j).width=Math.max(.1,px/7)}
-    for(let j=1;j<ys.length;j++)ws.getRow(j).height=Math.max(.5,(ys[j]-ys[j-1])/.3528);
-    const taken=[];
-    for(const i of items){let r0=ri(i.top)+1,r1=ri(i.y);if(r1<r0)r0=r1;const c0=i.c0+1,c1=i.c1;
-      if(taken.some(q=>q.c0<=c1&&c0<=q.c1&&q.r0<=r1&&r0<=q.r1))continue;taken.push({r0,r1,c0,c1});
-      if(r1>r0||c1>c0)ws.mergeCells(r0,c0,r1,c1);
-      const cell=ws.getCell(r0,c0);cell.value=i.text;
-      cell.font={name:"Calibri",size:Math.round(i.fs*2)/2,bold:!!i.b,italic:!!i.i,underline:!!i.u};
-      cell.alignment={horizontal:i.al||"left",vertical:"bottom",shrinkToFit:true,wrapText:false};
-      if(i.line)for(let c=c0;c<=c1;c++)ws.getCell(r0,c).border={top:{style:"thin"}};}
-    ws.pageSetup={paperSize:9,orientation:"portrait",scale:100,fitToPage:false,horizontalCentered:false,verticalCentered:false,
-      margins:{left:0,right:0,top:0,bottom:0,header:0,footer:0},printArea:"A1:"+ws.getColumn(xs.length-1).letter+(ys.length-1)};
-  }
+    const ws=wb.addWorksheet(nm);
+    if(fillKwSheet(ws,k.rows.length>1?"A":"B",t,k.ps,k.rows))lebih.push(p.nama)}
   const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
-  a.download="Kuitansi-teks-"+(t.kota||"perjalanan").replace(/[^\w-]+/g,"_")+"-"+(t.tglBerangkat||"")+".xlsx";document.body.appendChild(a);a.click();a.remove();
-  toast(list.length+" kuitansi diunduh dalam 1 file Excel (1 sheet per kuitansi).")}
+  a.download="Kuitansi-DL-"+(t.kota||"perjalanan").replace(/[^\w-]+/g,"_")+"-"+(t.tglBerangkat||"")+".xlsx";document.body.appendChild(a);a.click();a.remove();
+  toast(lebih.length?"Perhatian: format Excel hanya muat 4 baris biaya. Kuitansi "+lebih.join(", ")+" terpotong — pisahkan ke Kuitansi 2.":list.length+" kuitansi diunduh (1 sheet per kuitansi, format Kuitansi DL).")}
 
 /* ---------- tab pegawai ---------- */
 function renderPg(){const q=($("#pgSearch").value||"").toLowerCase();
