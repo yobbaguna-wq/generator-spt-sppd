@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator SPT, SPPD &amp; Kuitansi Perjalanan Dinas</title>
-<script>window.APP_VERSION='2026.12.09-1522';</script>
+<script>window.APP_VERSION='2026.12.09-1643';</script>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-64.png">
@@ -220,6 +220,7 @@ input:disabled{background:#f3f3f3;color:#444}
       <div class="g g3" style="margin-top:12px" id="docOpts"></div>
       <div class="row" style="margin-top:14px">
         <button class="btn" id="bPrint">🖨 Cetak / Simpan PDF</button>
+        <button class="btn o hide" id="bXls">Unduh Excel (.xlsx)</button>
         <label style="margin:0 0 0 auto">Zoom pratinjau</label>
         <input type="range" id="zoom" min="40" max="110" value="75" style="width:140px">
       </div>
@@ -652,7 +653,7 @@ const HINT={spt:"Kertas A4 (210×297 mm). Semua pegawai dalam 1 SPT; lebih dari 
  sppd:"Kertas A4. Satu lembar per pegawai (atau gabung dengan pengikut — atur di tab Perjalanan, bagian 4).",
  kwA:"Opsi 1: kuitansi lengkap dengan format resmi + isian. Pilih “Simpan sebagai PDF” di jendela cetak, lalu unggah ke SIPD. Di jendela cetak, Margin = None/Tidak ada, Skala = 100%.",
  rinc:"Kertas A4. Satu lembar per pegawai berisi SEMUA biayanya (Kuitansi 1 + 2). Orang dengan BBM/E-Tol otomatis jadi rincian tipe 1, yang lain hanya uang harian.",
- kwB:"Opsi 2: hanya tulisan, untuk dicetak di atas blanko kuitansi kosong. Ukuran halaman 212,4×159 mm (sesuai blanko). Cetak 1 lembar uji di kertas HVS, tumpuk dengan blanko di depan lampu, lalu geser posisi di bawah ini bila meleset."};
+ kwB:"Opsi 2: hanya tulisan, untuk dicetak di atas blanko kuitansi kosong. Bisa juga diunduh sebagai Excel (tombol Unduh Excel), 1 sheet per kuitansi. Ukuran halaman 212,4×159 mm (sesuai blanko). Cetak 1 lembar uji di kertas HVS, tumpuk dengan blanko di depan lampu, lalu geser posisi di bawah ini bila meleset."};
 function renderCetak(){const t=T();$("#docHint").textContent=HINT[doc];const s=S.settings;
   let o="";
   if(doc==="rinc")o+=`<div><label>Rincian untuk</label><select id="whoSel"><option value="all">Semua pegawai (${t.peserta.length} lembar)</option>${t.peserta.map(x=>{const p=PG(x.pid);return p?`<option value="${p.id}">${esc(p.nama)}</option>`:""}).join("")}</select></div>${inp("t.tglRincian","Tanggal di rincian (Surabaya, …)",{type:"date",hint:"Kosong = tanggal SPPD masing-masing"})}`;
@@ -663,6 +664,7 @@ function renderCetak(){const t=T();$("#docHint").textContent=HINT[doc];const s=S
   document.querySelectorAll('#docOpts [data-f="t.tglRincian"]').forEach(x=>x.addEventListener("datechange",()=>drawDoc()));
   ["#ox","#oy"].forEach(k=>{if($(k))$(k).addEventListener("input",()=>drawDoc())});
   const w=cekTrip(t,doc);
+  $("#bXls").classList.toggle("hide",doc!=="kwB");
   $("#cetakWarn").innerHTML=w.length?`<div class="warn"><b>Periksa dulu (${w.length}):</b><ul>${w.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:`<div class="ok">Data lengkap — siap dicetak.</div>`;
   drawDoc()}
 function drawDoc(){const t=T();let h="",ps="size:210mm 297mm;margin:0";
@@ -671,6 +673,67 @@ function drawDoc(){const t=T();let h="",ps="size:210mm 297mm;margin:0";
   else{h=renderKW(t,doc==="kwA"?"A":"B",who);ps="size:212.4mm 159mm;margin:0"}
   $("#pageStyle").textContent="@page{"+ps+"}";$("#printRoot").innerHTML=h||'<div class="hint" style="text-align:center">Belum ada pegawai.</div>';fitAll()}
 $("#bPrint").onclick=()=>{fitAll();window.print()};
+$("#bXls").onclick=()=>exportKwXlsx(T(),who);
+
+/* ---------- Kuitansi Opsi 2 → Excel ---------- */
+// Daftar tulisan (posisi mm dari tepi kiri-atas blanko, y = garis dasar/bawah tulisan) — sama dengan kwPage
+function kwItems(t,ps,rows){const p=PG(ps.pid),P=S.pejabat,tot=sumRows(rows),it=[];
+  const A=(x,y,w,text,fs,o={})=>{if(text!==""&&text!=null)it.push({x,y,w,text:String(text),fs,...o})};
+  let head=kwHead(t);if(head.length>2)head=[head[0],head.slice(1).join(" ")];
+  if(t.noBKU)A(168.5,20.6,25,t.noBKU,8.5);if(t.noProgram)A(168.5,27.9,25,t.noProgram,8.5);
+  A(64.5,DOT[0],129,terbilangRp(tot),11.5,{b:1,i:1});
+  A(64.5,DOT[1],129,head[0]||"",9.5);A(64.5,DOT[2],129,head[1]||"",9.5);
+  A(64.5,DOT[3],129,`sesuai SPPD : ${nomorSPPD(t,ps)}  Tgl. ${tgl(tglSPPDof(t,ps))}  Sbb:`,9.5);
+  const lines=rows.length+1;let ys,fs;
+  if(lines<=2){ys=DOT.slice(6-lines);fs=9.5}else{const sp=Math.min(7.7,12/(lines-1));ys=Array.from({length:lines},(_,i)=>DOT[5]-(lines-1-i)*sp);fs=Math.min(9.5,sp/(.353*1.25))}
+  const C=[66,106,113,126,132,151,160,182];
+  rows.forEach((r,i)=>{const q=!(r.qty===""||r.qty==null),y=ys[i];
+    A(C[0],y,C[1]-C[0],"-  "+r.jenis,fs);if(q){A(C[1],y,C[2]-C[1],r.qty,fs,{al:"right"});A(C[2]+1,y,C[3]-C[2]-1,r.sat+" x",fs)}
+    A(C[3],y,C[4]-C[3],"Rp",fs);A(C[4],y,C[5]-C[4],rp(r.harga),fs,{al:"right"});A(C[5]+2,y,C[6]-C[5]-2,"Rp",fs);A(C[6],y,C[7]-C[6],rp(jml(r)),fs,{al:"right"})});
+  const yt=ys[lines-1];A(C[5]+2,yt,C[6]-C[5]-2,"Rp",fs,{b:1,line:1});A(C[6],yt,C[7]-C[6],rp(tot),fs,{b:1,al:"right",line:1});
+  A(6,99.2,52,"Mengetahui & Setuju dibayar",8.3,{al:"center"});A(6,102.6,52,"Kuasa Pengguna Anggaran",8.3,{al:"center"});
+  A(6,122.6,52,nmUp(P.kpaNama),8.3,{al:"center",b:1,u:1});A(6,126,52,"NIP. "+P.kpaNip,8,{al:"center"});
+  A(63,110.8,58,"Tgl. Lunas dibayar,",8.3,{al:"center"});A(63,114.1,58,"Bendahara Pengeluaran Pembantu",8.3,{al:"center"});
+  A(63,122.6,58,nmUp(P.bendNama),8.3,{al:"center",b:1,u:1});A(63,126,58,"NIP. "+P.bendNip,8,{al:"center"});
+  if(t.tglKuitansi)A(146.5,118.8,46,tgl(t.tglKuitansi),10.5);
+  A(56,137.6,50,rp(tot),13,{al:"center",b:1});
+  A(133,144.4,54,nmUp(p.nama),9.5,{al:"center",b:1});A(127,148.6,66,nipLabel(p)+" "+p.nip,8.5,{al:"center"});
+  return it}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function exportKwXlsx(t,who){
+  const list=kwList(t,who);if(!list.length)return toast("Belum ada kuitansi.");
+  if(!window.ExcelJS){toast("Menyiapkan Excel…");try{await loadScript("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js")}catch(e){return toast("Gagal memuat pembuat Excel. Sambungkan internet sekali, lalu coba lagi.")}}
+  const s=S.settings,ox=Number(s.kwOffX)||0,oy=Number(s.kwOffY)||0;
+  const wb=new ExcelJS.Workbook();wb.creator="Generator SPT-SPPD";const used={};
+  for(const k of list){const p=PG(k.ps.pid);
+    let nm=((t.peserta.indexOf(k.ps)+1)+" "+p.nama.split(",")[0]).replace(/[\\/\?\*\[\]:]/g,"").slice(0,26)+(k.n>1?" K"+k.no:"");
+    while(used[nm])nm+="_";used[nm]=1;
+    const ws=wb.addWorksheet(nm,{views:[{showGridLines:false}]});
+    const items=kwItems(t,k.ps,k.rows).map(x=>({...x,x:x.x+ox,y:x.y+oy})).sort((a,b)=>a.y-b.y);
+    // kolom
+    const snap=(arr)=>{arr=[...new Set(arr.map(v=>Math.round(v*10)/10))].sort((a,b)=>a-b);const o=[];for(const v of arr)if(!o.length||v-o[o.length-1]>.35)o.push(v);return o};
+    const xs=snap([0,...items.flatMap(i=>[i.x,i.x+i.w])]);const ci=v=>{let b=0;for(let j=0;j<xs.length;j++)if(Math.abs(xs[j]-v)<Math.abs(xs[b]-v))b=j;return b};
+    items.forEach(i=>{i.c0=ci(i.x);i.c1=Math.max(i.c0+1,ci(i.x+i.w))});
+    // tinggi tiap tulisan = ukuran huruf; hindari tumpang tindih di kolom yang sama
+    const done=[];items.forEach(i=>{let top=i.y-i.fs*.3528*1.32;for(const d of done)if(d.c0<i.c1&&i.c0<d.c1&&d.y>top&&d.y<=i.y)top=d.y;i.top=top;done.push(i)});
+    const ys=snap([0,...items.flatMap(i=>[i.top,i.y])]);const ri=v=>{let b=0;for(let j=0;j<ys.length;j++)if(Math.abs(ys[j]-v)<Math.abs(ys[b]-v))b=j;return b};
+    for(let j=1;j<xs.length;j++){const px=(xs[j]-xs[j-1])*96/25.4;ws.getColumn(j).width=Math.max(.1,px/7)}
+    for(let j=1;j<ys.length;j++)ws.getRow(j).height=Math.max(.5,(ys[j]-ys[j-1])/.3528);
+    const taken=[];
+    for(const i of items){let r0=ri(i.top)+1,r1=ri(i.y);if(r1<r0)r0=r1;const c0=i.c0+1,c1=i.c1;
+      if(taken.some(q=>q.c0<=c1&&c0<=q.c1&&q.r0<=r1&&r0<=q.r1))continue;taken.push({r0,r1,c0,c1});
+      if(r1>r0||c1>c0)ws.mergeCells(r0,c0,r1,c1);
+      const cell=ws.getCell(r0,c0);cell.value=i.text;
+      cell.font={name:"Calibri",size:Math.round(i.fs*2)/2,bold:!!i.b,italic:!!i.i,underline:!!i.u};
+      cell.alignment={horizontal:i.al||"left",vertical:"bottom",shrinkToFit:true,wrapText:false};
+      if(i.line)for(let c=c0;c<=c1;c++)ws.getCell(r0,c).border={top:{style:"thin"}};}
+    ws.pageSetup={paperSize:9,orientation:"portrait",scale:100,fitToPage:false,horizontalCentered:false,verticalCentered:false,
+      margins:{left:0,right:0,top:0,bottom:0,header:0,footer:0},printArea:"A1:"+ws.getColumn(xs.length-1).letter+(ys.length-1)};
+  }
+  const buf=await wb.xlsx.writeBuffer();const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  a.download="Kuitansi-teks-"+(t.kota||"perjalanan").replace(/[^\w-]+/g,"_")+"-"+(t.tglBerangkat||"")+".xlsx";document.body.appendChild(a);a.click();a.remove();
+  toast(list.length+" kuitansi diunduh dalam 1 file Excel (1 sheet per kuitansi).")}
 
 /* ---------- tab pegawai ---------- */
 function renderPg(){const q=($("#pgSearch").value||"").toLowerCase();
